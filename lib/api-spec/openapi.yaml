@@ -1,22 +1,31 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: GST and Tax Compliance Monitor API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: compliance
+    description: GST compliance records
+  - name: ai
+    description: AI-powered features
+  - name: audit
+    description: Audit log
+  - name: stats
+    description: Dashboard statistics
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +33,357 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+
+  /compliance:
+    get:
+      operationId: listCompliance
+      tags: [compliance]
+      summary: List all compliance records (paginated)
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [compliant, non_compliant, pending, under_review]
+        - name: gstType
+          in: query
+          schema:
+            type: string
+        - name: fromDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: toDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        "200":
+          description: List of compliance records
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceListResponse"
+
+    post:
+      operationId: createCompliance
+      tags: [compliance]
+      summary: Create a compliance record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplianceInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceRecord"
+
+  /compliance/{id}:
+    get:
+      operationId: getCompliance
+      tags: [compliance]
+      summary: Get a compliance record by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Compliance record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceRecord"
+        "404":
+          description: Not found
+
+    patch:
+      operationId: updateCompliance
+      tags: [compliance]
+      summary: Update a compliance record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ComplianceUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ComplianceRecord"
+
+    delete:
+      operationId: deleteCompliance
+      tags: [compliance]
+      summary: Soft-delete a compliance record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /compliance/export/csv:
+    get:
+      operationId: exportComplianceCsv
+      tags: [compliance]
+      summary: Export compliance records as CSV
+      responses:
+        "200":
+          description: CSV file
+          content:
+            text/csv:
+              schema:
+                type: string
+
+  /compliance/{id}/ai-describe:
+    post:
+      operationId: aiDescribeCompliance
+      tags: [ai]
+      summary: AI-generated description for a compliance record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI description
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiDescribeResponse"
+
+  /compliance/{id}/ai-recommend:
+    post:
+      operationId: aiRecommendCompliance
+      tags: [ai]
+      summary: AI recommendations for a compliance record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI recommendations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiRecommendResponse"
+
+  /compliance/{id}/ai-report:
+    post:
+      operationId: aiGenerateReport
+      tags: [ai]
+      summary: AI-generated full compliance report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: AI report
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiReportResponse"
+
+  /ai/health:
+    get:
+      operationId: aiHealth
+      tags: [ai]
+      summary: AI service health
+      responses:
+        "200":
+          description: AI service status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiServiceStatus"
+
+  /audit-logs:
+    get:
+      operationId: listAuditLogs
+      tags: [audit]
+      summary: List audit logs
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+        - name: entityId
+          in: query
+          schema:
+            type: ["integer", "null"]
+      responses:
+        "200":
+          description: Audit logs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuditLogListResponse"
+
+  /stats/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [stats]
+      summary: Dashboard KPI summary
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /stats/by-status:
+    get:
+      operationId: getStatsByStatus
+      tags: [stats]
+      summary: Compliance counts grouped by status
+      responses:
+        "200":
+          description: Status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusCount"
+
+  /stats/by-gst-type:
+    get:
+      operationId: getStatsByGstType
+      tags: [stats]
+      summary: Compliance counts grouped by GST type
+      responses:
+        "200":
+          description: GST type breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GstTypeCount"
+
+  /stats/monthly-trend:
+    get:
+      operationId: getMonthlyTrend
+      tags: [stats]
+      summary: Monthly compliance trend for the past 6 months
+      responses:
+        "200":
+          description: Monthly trend
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MonthlyTrend"
+
+  /stats/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [stats]
+      summary: Recent compliance activity feed
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +391,335 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 6
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, role]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, user]
+
+    ComplianceRecord:
+      type: object
+      required: [id, businessName, gstin, gstType, taxPeriod, taxableAmount, gstAmount, status, complianceScore, createdAt, updatedAt]
+      properties:
+        id:
+          type: integer
+        businessName:
+          type: string
+        gstin:
+          type: string
+        gstType:
+          type: string
+          enum: [CGST, SGST, IGST, UGST, Composite]
+        taxPeriod:
+          type: string
+        taxableAmount:
+          type: number
+        gstAmount:
+          type: number
+        totalAmount:
+          type: number
+        status:
+          type: string
+          enum: [compliant, non_compliant, pending, under_review]
+        complianceScore:
+          type: integer
+        dueDate:
+          type: ["string", "null"]
+        filedDate:
+          type: ["string", "null"]
+        remarks:
+          type: ["string", "null"]
+        aiDescription:
+          type: ["string", "null"]
+        isDeleted:
+          type: boolean
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+
+    ComplianceInput:
+      type: object
+      required: [businessName, gstin, gstType, taxPeriod, taxableAmount, gstAmount]
+      properties:
+        businessName:
+          type: string
+        gstin:
+          type: string
+        gstType:
+          type: string
+          enum: [CGST, SGST, IGST, UGST, Composite]
+        taxPeriod:
+          type: string
+        taxableAmount:
+          type: number
+        gstAmount:
+          type: number
+        status:
+          type: string
+          enum: [compliant, non_compliant, pending, under_review]
+        dueDate:
+          type: string
+        filedDate:
+          type: string
+        remarks:
+          type: string
+
+    ComplianceUpdate:
+      type: object
+      properties:
+        businessName:
+          type: string
+        gstin:
+          type: string
+        gstType:
+          type: string
+          enum: [CGST, SGST, IGST, UGST, Composite]
+        taxPeriod:
+          type: string
+        taxableAmount:
+          type: number
+        gstAmount:
+          type: number
+        status:
+          type: string
+          enum: [compliant, non_compliant, pending, under_review]
+        dueDate:
+          type: string
+        filedDate:
+          type: string
+        remarks:
+          type: string
+
+    ComplianceListResponse:
+      type: object
+      required: [records, total, page, limit]
+      properties:
+        records:
+          type: array
+          items:
+            $ref: "#/components/schemas/ComplianceRecord"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    AiDescribeResponse:
+      type: object
+      required: [description, generatedAt]
+      properties:
+        description:
+          type: string
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+        isFallback:
+          type: boolean
+        generatedAt:
+          type: string
+
+    AiRecommendation:
+      type: object
+      required: [actionType, description, priority]
+      properties:
+        actionType:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [low, medium, high]
+
+    AiRecommendResponse:
+      type: object
+      required: [recommendations, generatedAt]
+      properties:
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiRecommendation"
+        isFallback:
+          type: boolean
+        generatedAt:
+          type: string
+
+    AiReportResponse:
+      type: object
+      required: [title, summary, overview, keyItems, recommendations, generatedAt]
+      properties:
+        title:
+          type: string
+        summary:
+          type: string
+        overview:
+          type: string
+        keyItems:
+          type: array
+          items:
+            type: string
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiRecommendation"
+        isFallback:
+          type: boolean
+        generatedAt:
+          type: string
+
+    AiServiceStatus:
+      type: object
+      required: [status, model, uptime]
+      properties:
+        status:
+          type: string
+        model:
+          type: string
+        uptime:
+          type: number
+        avgResponseTime:
+          type: ["number", "null"]
+
+    AuditLog:
+      type: object
+      required: [id, action, entityType, entityId, performedBy, createdAt]
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+          enum: [created, updated, deleted, ai_describe, ai_recommend, ai_report, exported]
+        entityType:
+          type: string
+        entityId:
+          type: integer
+        performedBy:
+          type: string
+        details:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+
+    AuditLogListResponse:
+      type: object
+      required: [logs, total, page, limit]
+      properties:
+        logs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditLog"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+
+    DashboardStats:
+      type: object
+      required: [total, compliant, nonCompliant, pending, underReview, avgScore, totalTaxAmount, overdueCount]
+      properties:
+        total:
+          type: integer
+        compliant:
+          type: integer
+        nonCompliant:
+          type: integer
+        pending:
+          type: integer
+        underReview:
+          type: integer
+        avgScore:
+          type: number
+        totalTaxAmount:
+          type: number
+        overdueCount:
+          type: integer
+
+    StatusCount:
+      type: object
+      required: [status, count]
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+
+    GstTypeCount:
+      type: object
+      required: [gstType, count]
+      properties:
+        gstType:
+          type: string
+        count:
+          type: integer
+
+    MonthlyTrend:
+      type: object
+      required: [month, compliant, nonCompliant, pending]
+      properties:
+        month:
+          type: string
+        compliant:
+          type: integer
+        nonCompliant:
+          type: integer
+        pending:
+          type: integer
+
+    ActivityItem:
+      type: object
+      required: [id, action, businessName, status, timestamp]
+      properties:
+        id:
+          type: integer
+        action:
+          type: string
+        businessName:
+          type: string
+        status:
+          type: string
+        timestamp:
+          type: string
